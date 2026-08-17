@@ -1,8 +1,6 @@
 import os
 from flask import Flask, render_template, request, jsonify, session, redirect, url_for
 from flask_sqlalchemy import SQLAlchemy
-from flask_limiter import Limiter
-from flask_limiter.util import get_remote_address
 from werkzeug.security import generate_password_hash, check_password_hash
 from datetime import datetime, timedelta, timezone
 import secrets
@@ -18,6 +16,9 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # Initialize Flask app
+app = Flask(__name__)
+app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'dev-secret-key-change-in-production')
+
 # Database configuration (supports local SQLite, Vercel serverless /tmp, or cloud Postgres)
 database_url = os.getenv('DATABASE_URL')
 if database_url:
