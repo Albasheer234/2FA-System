@@ -30,11 +30,16 @@ elif os.getenv('VERCEL'):
 else:
     app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///2fa_system.db'
 
+from werkzeug.middleware.proxy_fix import ProxyFix
+
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(hours=24)
 app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
-app.config['SESSION_COOKIE_SECURE'] = os.getenv('FLASK_ENV') == 'production'
+app.config['SESSION_COOKIE_SECURE'] = False
+
+# Enable ProxyFix to handle Vercel HTTPS reverse proxy
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 
 # Initialize database
 db = SQLAlchemy(app)

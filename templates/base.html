@@ -14,8 +14,7 @@
 <div class="app-container">
 
     {% if 'user_id' in session %}
-
-    <!-- ===== SIDEBAR ===== -->
+    <!-- ===== SIDEBAR (Authenticated) ===== -->
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-header">
             <a href="{{ url_for('index') }}" class="sidebar-brand">
@@ -68,38 +67,25 @@
 
     <!-- Mobile overlay backdrop -->
     <div class="sidebar-overlay" id="sidebar-overlay"></div>
+    {% endif %}
 
     <!-- ===== MAIN WRAPPER ===== -->
-    <div class="main-wrapper" id="main-wrapper">
-        <header class="main-header">
+    <div class="main-wrapper {% if 'user_id' not in session %}unauth-wrapper{% endif %}" id="main-wrapper">
+        <header class="main-header {% if 'user_id' not in session %}unauth-header{% endif %}">
             <div class="header-left">
-                <!-- Mobile hamburger -->
+                {% if 'user_id' in session %}
                 <button class="mobile-toggle" id="mobile-toggle" aria-label="Open sidebar">☰</button>
+                {% endif %}
             </div>
             <div class="header-right">
                 <button class="theme-toggle" id="theme-toggle" aria-label="Toggle theme">🌙</button>
             </div>
         </header>
 
-        <main class="main-content">
+        <main class="{% if 'user_id' in session %}main-content{% else %}unauth-content{% endif %}">
             {% block content %}{% endblock %}
         </main>
     </div>
-
-    {% else %}
-
-    <!-- ===== UNAUTHENTICATED LAYOUT ===== -->
-    <div class="main-wrapper" style="margin-left:0; width:100%;">
-        <header class="main-header" style="background:transparent;border:none;position:absolute;width:100%;top:0;z-index:10;">
-            <div class="header-left"></div>
-            <div class="header-right">
-                <button class="theme-toggle" id="theme-toggle" aria-label="Toggle theme">🌙</button>
-            </div>
-        </header>
-        {% block auth_content %}{% endblock %}
-    </div>
-
-    {% endif %}
 
 </div>
 
