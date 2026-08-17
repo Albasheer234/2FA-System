@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}Login Logs - Admin - 2FA System{% endblock %}
+
+{% block content %}
+<a href="{{ url_for('admin_dashboard') }}" class="btn-back">
+    &#8592; Back
+</a>
+
+<div class="page-header">
+    <h1>Login Activity Logs</h1>
+    <p>Monitor all login attempts and security events</p>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="pagination-info">
+            <p>Showing page {{ logs.page }} of {{ logs.pages }}</p>
+        </div>
+
+        <div class="table-container">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>User</th>
+                        <th>IP Address</th>
+                        <th>Status</th>
+                        <th>User Agent</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs.items %}
+                    <tr>
+                        <td data-label="Timestamp">{{ log.attempt_timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                        <td data-label="User">{{ log.user.username }}</td>
+                        <td data-label="IP Address"><code class="ip-code">{{ log.ip_address }}</code></td>
+                        <td data-label="Status">
+                            <span class="status-badge status-{{ log.status }}">
+                                {% if log.status == 'otp_verified' %}
+                                ✓ Verified
+                                {% elif log.status == 'failed' %}
+                                ✗ Failed
+                                {% else %}
+                                {{ log.status }}
+                                {% endif %}
+                            </span>
+                        </td>
+                        <td data-label="User Agent" class="user-agent-cell">
+                            <span class="user-agent-text" title="{{ log.user_agent }}">
+                                {{ log.user_agent[:40] if log.user_agent else 'N/A' }}...
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if logs.pages > 1 %}
+        <div class="pagination">
+            {% if logs.has_prev %}
+            <a href="{{ url_for('admin_logs', page=logs.prev_num) }}" class="btn btn-secondary">← Previous</a>
+            {% endif %}
+
+            <div class="pagination-numbers">
+                {% for page_num in logs.iter_pages() %}
+                {% if page_num %}
+                {% if page_num == logs.page %}
+                <span class="pagination-current">{{ page_num }}</span>
+                {% else %}
+                <a href="{{ url_for('admin_logs', page=page_num) }}" class="pagination-link">{{ page_num }}</a>
+                {% endif %}
+                {% else %}
+                <span class="pagination-ellipsis">...</span>
+                {% endif %}
+                {% endfor %}
+            </div>
+
+            {% if logs.has_next %}
+            <a href="{{ url_for('admin_logs', page=logs.next_num) }}" class="btn btn-secondary">Next →</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

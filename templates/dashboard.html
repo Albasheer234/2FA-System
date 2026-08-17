@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - 2FA System{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Welcome back, {{ user.username }}!</h1>
+    <p>Your account is protected with two-factor authentication</p>
+</div>
+
+<div class="dashboard-grid">
+    <!-- Account Info Card -->
+    <div class="card">
+        <div class="card-header">
+            <h2>👤 Account Information</h2>
+        </div>
+        <div class="card-body">
+            <div class="info-row">
+                <span class="info-label">Username:</span>
+                <span class="info-value">{{ user.username }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Email:</span>
+                <span class="info-value">{{ user.email }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Account Created:</span>
+                <span class="info-value">{{ user.created_at.strftime('%B %d, %Y') }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">2FA Status:</span>
+                <span class="status-badge status-active">✓ Enabled</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Security Card -->
+    <div class="card">
+        <div class="card-header">
+            <h2>🛡️ Security Overview</h2>
+        </div>
+        <div class="card-body">
+            <p style="color: var(--color-text-secondary); margin-bottom: 1rem;">
+                Your account is protected by Two-Factor Authentication (2FA). Each time you log in, 
+                you'll need to verify a 6-digit code sent to your email.
+            </p>
+            <ul style="list-style: none;">
+                <li style="padding: 0.5rem 0; display: flex; gap: 0.5rem; align-items: center; color: var(--color-text-primary);">
+                    <span style="color: var(--color-success);">✓</span> Enhanced account security
+                </li>
+                <li style="padding: 0.5rem 0; display: flex; gap: 0.5rem; align-items: center; color: var(--color-text-primary);">
+                    <span style="color: var(--color-success);">✓</span> Protects against unauthorized access
+                </li>
+                <li style="padding: 0.5rem 0; display: flex; gap: 0.5rem; align-items: center; color: var(--color-text-primary);">
+                    <span style="color: var(--color-success);">✓</span> Real-time verification alerts
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Recent Activity Card -->
+    <div class="card" style="grid-column: 1 / -1;">
+        <div class="card-header">
+            <h2>⏱️ Recent Login Activity</h2>
+        </div>
+        <div class="card-body" style="padding: 0;">
+            {% if recent_logs %}
+            <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>IP Address</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in recent_logs %}
+                        <tr>
+                            <td data-label="Time">{{ log.attempt_timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                            <td data-label="IP Address"><code>{{ log.ip_address }}</code></td>
+                            <td data-label="Status">
+                                <span class="status-badge status-{{ log.status }}">
+                                    {% if log.status == 'otp_verified' %}
+                                    Verified
+                                    {% elif log.status == 'failed' %}
+                                    Failed
+                                    {% else %}
+                                    {{ log.status }}
+                                    {% endif %}
+                                </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div style="padding: 2rem; text-align: center; color: var(--color-text-muted);">
+                <p>No recent login activity found.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

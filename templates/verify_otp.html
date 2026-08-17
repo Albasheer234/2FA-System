@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}Verify OTP - 2FA System{% endblock %}
+
+{% block auth_content %}
+<div class="auth-container">
+    <div class="auth-card">
+        <div class="auth-header">
+            <div style="font-size: 3rem; margin-bottom: 1rem;">🛡️</div>
+            <h1>Verify Your Code</h1>
+            <p>Enter the 6-digit code sent to your email</p>
+        </div>
+
+        {% if error %}
+        <div class="alert alert-error">
+            <strong>Error:</strong> {{ error }}
+            {% if attempts_left %}
+            <p>Attempts remaining: {{ attempts_left }}</p>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <!-- Shown by JS when timer expires -->
+        <div id="expired-alert" class="alert alert-error" style="display:none;">
+            <strong>Code Expired:</strong> Your verification code has expired. Please
+            <a href="{{ url_for('login') }}" style="color:inherit;text-decoration:underline;">log in again</a>
+            to get a new code.
+        </div>
+
+        <form method="POST" class="auth-form" id="otp-form">
+            <div class="form-group">
+                <label for="otp_code">Verification Code</label>
+                <input type="text" id="otp_code" name="otp_code" required class="form-input otp-input"
+                    placeholder="000000" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" autofocus>
+            </div>
+
+            <div class="otp-timer" id="timer-box">
+                <p>Code expires in: <span id="timer">5:00</span></p>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block" id="verify-btn">
+                Verify Code
+            </button>
+        </form>
+
+        <div class="auth-footer">
+            <p>Didn't receive a code? <a href="{{ url_for('login') }}" class="auth-link">Try again</a></p>
+        </div>
+    </div>
+</div>
+
+<script>
+    let totalSeconds = 300;
+    const timerEl   = document.getElementById('timer');
+    const timerBox  = document.getElementById('timer-box');
+    const expiredEl = document.getElementById('expired-alert');
+    const otpInput  = document.getElementById('otp_code');
+    const verifyBtn = document.getElementById('verify-btn');
+
+    function formatTime(s) {
+        const m = Math.floor(s / 60);
+        const sec = s % 60;
+        return `${m}:${sec.toString().padStart(2, '0')}`;
+    }
+
+    timerEl.textContent = formatTime(totalSeconds);
+
+    const timerInterval = setInterval(() => {
+        totalSeconds--;
+        timerEl.textContent = formatTime(totalSeconds);
+
+        // Turn timer red in last 30 seconds
+        if (totalSeconds <= 30) {
+            timerEl.style.color = '#ef4444';
+            timerEl.style.fontWeight = 'bold';
+        }
+
+        if (totalSeconds <= 0) {
+            clearInterval(timerInterval);
+
+            // Hide the timer row
+            timerBox.style.display = 'none';
+
+            // Show expired error message
+            expiredEl.style.display = 'block';
+
+            // Disable form inputs
+            otpInput.disabled = true;
+            otpInput.value = '';
+            verifyBtn.disabled = true;
+            verifyBtn.textContent = 'Code Expired';
+            verifyBtn.style.opacity = '0.5';
+            verifyBtn.style.cursor = 'not-allowed';
+        }
+    }, 1000);
+
+    // Auto-format OTP input (digits only)
+    otpInput.addEventListener('input', (e) => {
+        e.target.value = e.target.value.replace(/[^0-9]/g, '').slice(0, 6);
+    });
+</script>
+{% endblock %}

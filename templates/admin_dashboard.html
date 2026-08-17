@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - 2FA System{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Admin Dashboard</h1>
+    <p>Monitor users and system activity</p>
+</div>
+
+    <div class="admin-stats">
+        <div class="stat-card">
+            <div class="stat-icon">👥</div>
+            <div class="stat-content">
+                <div class="stat-label">Total Users</div>
+                <div class="stat-value">{{ total_users }}</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">📝</div>
+            <div class="stat-content">
+                <div class="stat-label">Total Login Attempts</div>
+                <div class="stat-value">{{ total_logins }}</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">🔒</div>
+            <div class="stat-content">
+                <div class="stat-label">Active Security</div>
+                <div class="stat-value status-active">Enabled</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="dashboard-grid">
+        <div class="card">
+            <div class="card-header">
+                <h2>User Management</h2>
+                <a href="{{ url_for('admin_users') }}" class="btn btn-secondary btn-sm">View All</a>
+            </div>
+            <div class="card-body">
+                <div class="users-preview">
+                    {% for user in users[:5] %}
+                    <div class="user-item">
+                        <div class="user-info">
+                            <div class="user-name">{{ user.username }}</div>
+                            <div class="user-email">{{ user.email }}</div>
+                        </div>
+                        <div class="user-status">
+                            {% if user.is_admin %}
+                            <span class="badge badge-admin">Admin</span>
+                            {% else %}
+                            <span class="badge badge-user">User</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2>Login Activity</h2>
+                <a href="{{ url_for('admin_logs') }}" class="btn btn-secondary btn-sm">View All</a>
+            </div>
+            <div class="card-body">
+                <p class="activity-description">Monitor all login attempts and security events across the system.</p>
+                <div class="activity-actions">
+                    <a href="{{ url_for('admin_logs') }}" class="btn btn-primary">View Detailed Logs</a>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

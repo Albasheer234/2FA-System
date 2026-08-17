@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}2FA System{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+<div class="app-container">
+
+    {% if 'user_id' in session %}
+
+    <!-- ===== SIDEBAR ===== -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <a href="{{ url_for('index') }}" class="sidebar-brand">
+                <span>🔐</span>
+                <span class="sidebar-brand-text">2FA System</span>
+            </a>
+            <!-- Desktop collapse toggle -->
+            <button class="sidebar-toggle-btn" id="sidebar-toggle-btn" aria-label="Toggle sidebar">&#8942;</button>
+        </div>
+
+        <ul class="sidebar-menu">
+            <li>
+                <a href="{{ url_for('dashboard') }}"
+                   class="sidebar-link {% if request.endpoint == 'dashboard' %}active{% endif %}"
+                   data-label="Dashboard">
+                    <span>📊</span>
+                    <span>Dashboard</span>
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('cgpa_calculator') }}"
+                   class="sidebar-link {% if request.endpoint == 'cgpa_calculator' %}active{% endif %}"
+                   data-label="Demo">
+                    <span>🧮</span>
+                    <span>Demo</span>
+                </a>
+            </li>
+            {% if current_user and current_user.is_admin %}
+            <li>
+                <a href="{{ url_for('admin_dashboard') }}"
+                   class="sidebar-link admin-link {% if request.endpoint and 'admin' in request.endpoint %}active{% endif %}"
+                   data-label="Admin Panel">
+                    <span>⚙️</span>
+                    <span>Admin Panel</span>
+                </a>
+            </li>
+            {% endif %}
+            <li>
+                <a href="{{ url_for('logout') }}" class="sidebar-link logout-link" data-label="Logout">
+                    <span>🚪</span>
+                    <span>Logout</span>
+                </a>
+            </li>
+        </ul>
+
+        <div class="sidebar-footer">
+            <span class="sidebar-footer-text">&copy; 2026 2FA System by Bashir.</span>
+        </div>
+    </aside>
+
+    <!-- Mobile overlay backdrop -->
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+    <!-- ===== MAIN WRAPPER ===== -->
+    <div class="main-wrapper" id="main-wrapper">
+        <header class="main-header">
+            <div class="header-left">
+                <!-- Mobile hamburger -->
+                <button class="mobile-toggle" id="mobile-toggle" aria-label="Open sidebar">☰</button>
+            </div>
+            <div class="header-right">
+                <button class="theme-toggle" id="theme-toggle" aria-label="Toggle theme">🌙</button>
+            </div>
+        </header>
+
+        <main class="main-content">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    {% else %}
+
+    <!-- ===== UNAUTHENTICATED LAYOUT ===== -->
+    <div class="main-wrapper" style="margin-left:0; width:100%;">
+        <header class="main-header" style="background:transparent;border:none;position:absolute;width:100%;top:0;z-index:10;">
+            <div class="header-left"></div>
+            <div class="header-right">
+                <button class="theme-toggle" id="theme-toggle" aria-label="Toggle theme">🌙</button>
+            </div>
+        </header>
+        {% block auth_content %}{% endblock %}
+    </div>
+
+    {% endif %}
+
+</div>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

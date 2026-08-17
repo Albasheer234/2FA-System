@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}Users - Admin - 2FA System{% endblock %}
+
+{% block content %}
+<a href="{{ url_for('admin_dashboard') }}" class="btn-back">
+    &#8592; Back
+</a>
+
+<div class="page-header">
+    <h1>User Management</h1>
+    <p>Manage all users in the system</p>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="table-container">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Username</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Created</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr id="user-row-{{ user.id }}">
+                        <td data-label="Username">
+                            <strong>{{ user.username }}</strong>
+                        </td>
+                        <td data-label="Email">{{ user.email }}</td>
+                        <td data-label="Role">
+                            {% if user.is_admin %}
+                            <span class="badge badge-admin">Admin</span>
+                            {% else %}
+                            <span class="badge badge-user">User</span>
+                            {% endif %}
+                        </td>
+                        <td data-label="Created">{{ user.created_at.strftime('%Y-%m-%d') }}</td>
+                        <td data-label="Actions">
+                            <div class="action-buttons">
+                                {% if user.id != session.get('user_id') %}
+                                <button class="btn btn-sm btn-toggle-admin" onclick="toggleAdmin({{ user.id }})">
+                                    {% if user.is_admin %}Remove Admin{% else %}Make Admin{% endif %}
+                                </button>
+                                <button class="btn btn-sm btn-danger"
+                                    onclick="deleteUser({{ user.id }}, '{{ user.username }}')">
+                                    Delete
+                                </button>
+                                {% else %}
+                                <span class="text-muted">(You)</span>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+
+<script>
+    async function toggleAdmin(userId) {
+        if (confirm('Are you sure you want to toggle the admin status for this user?')) {
+            try {
+                const response = await fetch(`/admin/user/${userId}/toggle-admin`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (response.ok) {
+                    location.reload();
+                } else {
+                    const data = await response.json();
+                    alert('Error: ' + (data.error || 'Unknown error'));
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+    }
+
+    async function deleteUser(userId, username) {
+        if (confirm(`Are you sure you want to delete user "${username}"? This action cannot be undone.`)) {
+            try {
+                const response = await fetch(`/admin/user/${userId}/delete`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    alert(data.message);
+                    document.getElementById(`user-row-${userId}`).remove();
+                } else {
+                    const data = await response.json();
+                    alert('Error: ' + (data.error || 'Unknown error'));
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+    }
+</script>
+{% endblock %}

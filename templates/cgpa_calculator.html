@@ -1,0 +1,640 @@
+{% extends "base.html" %}
+
+{% block title %}CGPA Calculator - Two-Factor Authentication{% endblock %}
+
+{% block extra_css %}
+<style>
+    .dashboard-container {
+        max-width: 1000px;
+        margin: 0 auto;
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        overflow: hidden;
+    }
+
+    .dashboard-sidebar {
+        display: flex;
+        gap: 20px;
+        padding: 30px;
+    }
+
+    .sidebar {
+        width: 200px;
+        flex-shrink: 0;
+    }
+
+    .sidebar h3 {
+        color: #333;
+        font-size: 12px;
+        text-transform: uppercase;
+        font-weight: 600;
+        color: #999;
+        margin-bottom: 12px;
+    }
+
+    .sidebar-nav {
+        list-style: none;
+    }
+
+    .sidebar-nav li {
+        margin-bottom: 8px;
+    }
+
+    .sidebar-nav a {
+        display: block;
+        padding: 10px 12px;
+        color: #666;
+        text-decoration: none;
+        border-radius: 6px;
+        font-size: 14px;
+        transition: all 0.3s;
+    }
+
+    .sidebar-nav a:hover,
+    .sidebar-nav a.active {
+        background: #f0f4ff;
+        color: #667eea;
+        font-weight: 600;
+    }
+
+    .content {
+        flex: 1;
+        padding: 30px;
+        border-left: 1px solid #eee;
+    }
+
+    .content h1 {
+        color: #333;
+        font-size: 24px;
+        margin-bottom: 8px;
+    }
+
+    .content p {
+        color: #335;
+        font-size: 15px;
+        font-weight: 400;
+        margin-bottom: 24px;
+    }
+
+    .form-card {
+        background: #f9f9f9;
+        border: 1px solid #eee;
+        border-radius: 8px;
+        padding: 20px;
+        margin-bottom: 20px;
+    }
+
+    .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+
+    .form-row.full {
+        grid-template-columns: 1fr;
+    }
+
+    .form-group-inline {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .form-group-inline label {
+        font-size: 13px;
+        font-weight: 600;
+        color: #333;
+        margin-bottom: 6px;
+    }
+
+    .form-group-inline input,
+    .form-group-inline select {
+        padding: 10px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        font-size: 14px;
+        font-family: inherit;
+        transition: border-color 0.3s;
+    }
+
+    .form-group-inline input:focus,
+    .form-group-inline select:focus {
+        outline: none;
+        border-color: #667eea;
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    .button-group {
+        display: flex;
+        gap: 10px;
+    }
+
+    .button-group button {
+        flex: 1;
+        padding: 12px;
+        border: none;
+        border-radius: 6px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .btn-add {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+
+    .btn-add:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+    }
+
+    .btn-calculate {
+        background: #22c55e;
+        color: white;
+    }
+
+    .btn-calculate:hover {
+        background: #16a34a;
+        transform: translateY(-2px);
+        box-shadow: 0 10px 20px rgba(34, 197, 94, 0.3);
+    }
+
+    .btn-reset {
+        background: #f36a6a;
+        color: #f0f0f0;
+        border: 1px solid #ddd;
+    }
+
+    .btn-reset:hover {
+        background: #a33b3b;
+    }
+
+    .table-container {
+        overflow-x: auto;
+        margin-bottom: 20px;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    table thead {
+        background: #f9f9f9;
+        border-bottom: 2px solid #eee;
+    }
+
+    table th {
+        padding: 12px;
+        text-align: left;
+        font-size: 13px;
+        font-weight: 600;
+        color: #666;
+        text-transform: uppercase;
+    }
+
+    table td {
+        padding: 12px;
+        border-bottom: 1px solid #eee;
+        font-size: 14px;
+        color: #333;
+    }
+
+    table tr:hover {
+        background: #f9f9f9;
+    }
+
+    .btn-remove {
+        background: #ff6b6b;
+        color: white;
+        border: none;
+        padding: 6px 12px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 600;
+        transition: all 0.2s;
+    }
+
+    .btn-remove:hover {
+        background: #ff5252;
+    }
+
+    .summary-section {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+        margin-top: 20px;
+    }
+
+    .summary-card {
+        background: #f0f4ff;
+        border: 1px solid #e0e7ff;
+        border-radius: 8px;
+        padding: 16px;
+        text-align: center;
+    }
+
+    .summary-card label {
+        font-size: 12px;
+        color: #666;
+        text-transform: uppercase;
+        font-weight: 600;
+        margin-bottom: 8px;
+        display: block;
+    }
+
+    .summary-card .value {
+        font-size: 24px;
+        font-weight: 700;
+        color: #667eea;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 40px 20px;
+        color: #999;
+    }
+
+    .empty-state p {
+        font-size: 14px;
+    }
+
+    .error-message {
+        background: #fee;
+        color: #c33;
+        border: 1px solid #fcc;
+        padding: 12px;
+        border-radius: 6px;
+        margin-bottom: 16px;
+        font-size: 14px;
+        display: none;
+    }
+
+    .success-toast {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        background: #22c55e;
+        color: white;
+        padding: 16px 20px;
+        border-radius: 6px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        animation: slideIn 0.3s ease-out;
+        z-index: 1000;
+    }
+
+    @keyframes slideIn {
+        from {
+            transform: translateX(400px);
+            opacity: 0;
+        }
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+
+    @keyframes slideOut {
+        from {
+            transform: translateX(0);
+            opacity: 1;
+        }
+        to {
+            transform: translateX(400px);
+            opacity: 0;
+        }
+    }
+
+    .success-toast.hide {
+        animation: slideOut 0.3s ease-out forwards;
+    }
+
+    @media (max-width: 768px) {
+        .dashboard-sidebar {
+            flex-direction: column;
+            gap: 0;
+            padding: 0;
+        }
+
+        .sidebar {
+            width: 100%;
+            padding: 20px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .content {
+            border-left: none;
+            padding: 20px;
+        }
+
+        .form-row {
+            grid-template-columns: 1fr;
+        }
+
+        .summary-section {
+            grid-template-columns: 1fr;
+        }
+
+        .button-group {
+            flex-direction: column;
+        }
+    }
+</style>
+{% endblock %}
+ 
+{% block content %}
+<div class="dashboard-container">
+    <div class="dashboard-sidebar">
+       
+
+        <div class="content">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+                <div>
+                    <h1>Demo </h1>
+                    <h1>CGPA Calculator (5.0 Scale)</h1>
+                    <p>Calculate your cumulative grade point average for all courses</p>
+                </div>
+               
+            </div>
+
+            <div id="errorMessage" class="error-message"></div>
+
+            <div class="form-card">
+                <div class="form-row">
+                    <div class="form-group-inline">
+                        <label for="courseCode">Course Code</label>
+                        <input type="text" id="courseCode" placeholder="e.g., CS101" maxlength="20">
+                    </div>
+                    <div class="form-group-inline">
+                        <label for="courseUnit">Course Unit</label>
+                        <input type="number" id="courseUnit" placeholder="e.g., 3" min="0.5" step="0.5" max="10">
+                    </div>
+                    <div class="form-group-inline">
+                        <label for="gradeSelect">Grade</label>
+                        <select id="gradeSelect">
+                            <option value="">Select Grade</option>
+                            <option value="A">A (5)</option>
+                            <option value="B">B (4)</option>
+                            <option value="C">C (3)</option>
+                            <option value="D">D (2)</option>
+                            <option value="E">E (1)</option>
+                            <option value="F">F (0)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn-add" onclick="addCourse()">Add Course</button>
+                    <button class="btn-calculate" onclick="calculateCGPA()">Calculate CGPA</button>
+                    <button class="btn-reset" onclick="resetData()">Reset</button>
+                </div>
+            </div>
+
+            <div id="coursesSection" style="display: none;">
+                <h3 style="color: #333; margin-bottom: 12px; font-size: 16px; font-weight: 600;">Added Courses</h3>
+                <div class="table-container">
+                    <table id="coursesTable">
+                        <thead>
+                            <tr>
+                                <th>Course Code</th>
+                                <th>Unit</th>
+                                <th>Grade</th>
+                                <th>Grade Point</th>
+                                <th>Quality Point</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody">
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="summary-section">
+                    <div class="summary-card">
+                        <label>Total Units</label>
+                        <div class="value" id="totalUnits">0</div>
+                    </div>
+                    <div class="summary-card">
+                        <label>Total Quality Points</label>
+                        <div class="value" id="totalQualityPoints">0</div>
+                    </div>
+                    <div class="summary-card">
+                        <label>CGPA</label>
+                        <div class="value" id="cgpaValue">0.00</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="emptyState" class="empty-state">
+                <p>No courses added yet. Add your first course to get started!</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Grade to point mapping
+    const gradeMap = {
+        'A': 5,
+        'B': 4,
+        'C': 3,
+        'D': 2,
+        'E': 1,
+        'F': 0
+    };
+
+    // Course storage
+    let courses = [];
+
+    // Sanitize input to prevent XSS
+    function sanitizeInput(input) {
+        const textarea = document.createElement('textarea');
+        textarea.textContent = input;
+        return textarea.innerHTML;
+    }
+
+    // Validate inputs
+    function validateInputs() {
+        const courseCode = document.getElementById('courseCode').value.trim();
+        const courseUnit = parseFloat(document.getElementById('courseUnit').value);
+        const grade = document.getElementById('gradeSelect').value;
+
+        if (!courseCode) {
+            showError('Please enter a course code');
+            return false;
+        }
+
+        if (!courseCode.match(/^[a-zA-Z0-9\-\s]{1,20}$/)) {
+            showError('Invalid course code format');
+            return false;
+        }
+
+        if (!courseUnit || courseUnit <= 0) {
+            showError('Please enter a valid positive unit value');
+            return false;
+        }
+
+        if (courseUnit > 10) {
+            showError('Unit value cannot exceed 10');
+            return false;
+        }
+
+        if (!grade) {
+            showError('Please select a grade');
+            return false;
+        }
+
+        return true;
+    }
+
+    // Show error message
+    function showError(message) {
+        const errorDiv = document.getElementById('errorMessage');
+        errorDiv.textContent = '⚠️ ' + message;
+        errorDiv.style.display = 'block';
+        setTimeout(() => {
+            errorDiv.style.display = 'none';
+        }, 4000);
+    }
+
+    // Show success toast
+    function showToast(message) {
+        const toast = document.createElement('div');
+        toast.className = 'success-toast';
+        toast.textContent = '✓ ' + message;
+        document.body.appendChild(toast);
+
+        setTimeout(() => {
+            toast.classList.add('hide');
+            setTimeout(() => toast.remove(), 300);
+        }, 3000);
+    }
+
+    // Add course to the list
+    function addCourse() {
+        if (!validateInputs()) return;
+
+        const courseCode = sanitizeInput(document.getElementById('courseCode').value.trim());
+        const courseUnit = parseFloat(document.getElementById('courseUnit').value);
+        const grade = document.getElementById('gradeSelect').value;
+        const gradePoint = gradeMap[grade];
+        const qualityPoint = courseUnit * gradePoint;
+
+        courses.push({
+            code: courseCode,
+            unit: courseUnit,
+            grade: grade,
+            gradePoint: gradePoint,
+            qualityPoint: qualityPoint
+        });
+
+        // Clear inputs
+        document.getElementById('courseCode').value = '';
+        document.getElementById('courseUnit').value = '';
+        document.getElementById('gradeSelect').value = '';
+
+        updateTable();
+        showToast('Course added successfully');
+    }
+
+    // Delete course from the list
+    function deleteCourse(index) {
+        courses.splice(index, 1);
+        updateTable();
+        showToast('Course removed');
+    }
+
+    // Update table display
+    function updateTable() {
+        const tableBody = document.getElementById('tableBody');
+        const emptyState = document.getElementById('emptyState');
+        const coursesSection = document.getElementById('coursesSection');
+
+        tableBody.innerHTML = '';
+
+        if (courses.length === 0) {
+            coursesSection.style.display = 'none';
+            emptyState.style.display = 'block';
+            return;
+        }
+
+        coursesSection.style.display = 'block';
+        emptyState.style.display = 'none';
+
+        courses.forEach((course, index) => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${course.code}</td>
+                <td>${course.unit.toFixed()}</td>
+                <td>${course.grade}</td>
+                <td>${course.gradePoint.toFixed()}</td>
+                <td>${course.qualityPoint.toFixed(2)}</td>
+                <td><button class="btn-remove" onclick="deleteCourse(${index})">Remove</button></td>
+            `;
+            tableBody.appendChild(row);
+        });
+
+        // RESET the summary values so it doesn't calculate automatically
+        document.getElementById('totalUnits').textContent = '0';
+        document.getElementById('totalQualityPoints').textContent = '0';
+        document.getElementById('cgpaValue').textContent = '0.00';
+    }
+
+    // Update summary section
+    function updateSummary() {
+        const totalUnits = courses.reduce((sum, c) => sum + c.unit, 0);
+        const totalQualityPoints = courses.reduce((sum, c) => sum + c.qualityPoint, 0);
+        const cgpa = totalUnits > 0 ? totalQualityPoints / totalUnits : 0;
+
+        document.getElementById('totalUnits').textContent = totalUnits.toFixed(1);
+        document.getElementById('totalQualityPoints').textContent = totalQualityPoints.toFixed(2);
+        document.getElementById('cgpaValue').textContent = cgpa.toFixed(2);
+    }
+
+    // Calculate CGPA
+    function calculateCGPA() {
+        if (courses.length === 0) {
+            showError('Please add at least one course before calculating');
+            return;
+        }
+
+        // Now we explicitly call the math here
+        const totalUnits = courses.reduce((sum, c) => sum + c.unit, 0);
+        const totalQualityPoints = courses.reduce((sum, c) => sum + c.qualityPoint, 0);
+        const cgpa = totalQualityPoints / totalUnits;
+
+        // Update the display only now
+        document.getElementById('totalUnits').textContent = totalUnits.toFixed();
+        document.getElementById('totalQualityPoints').textContent = totalQualityPoints.toFixed();
+        document.getElementById('cgpaValue').textContent = cgpa.toFixed(2);
+
+        showToast(`CGPA calculated: ${cgpa.toFixed(2)}`);
+    }
+    // Reset all data
+    function resetData() {
+        if (courses.length === 0) {
+            showError('No data to reset');
+            return;
+        }
+
+        if (confirm('Are you sure you want to reset all data? This cannot be undone.')) {
+            courses = [];
+            updateTable();
+            showToast('All data has been reset');
+        }
+    }
+
+    // Allow Enter key to add course
+    document.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter' && e.target.id === 'courseUnit') {
+            addCourse();
+        }
+    });
+</script>
+{% endblock %}
