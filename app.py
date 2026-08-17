@@ -1,7 +1,9 @@
 import os
+import tempfile
 from flask import Flask, render_template, request, jsonify, session, redirect, url_for
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.middleware.proxy_fix import ProxyFix
 from datetime import datetime, timedelta, timezone
 import secrets
 import string
@@ -25,12 +27,14 @@ if database_url:
     if database_url.startswith('postgres://'):
         database_url = database_url.replace('postgres://', 'postgresql://', 1)
     app.config['SQLALCHEMY_DATABASE_URI'] = database_url
-elif os.getenv('VERCEL'):
-    app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:////tmp/2fa_system.db'
 else:
-    app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///2fa_system.db'
-
-from werkzeug.middleware.proxy_fix import ProxyFix
+    # On serverless platforms (Vercel, AWS Lambda) or read-only filesystems, use /tmp
+    is_serverless = os.getenv('VERCEL') or os.getenv('AWS_LAMBDA_FUNCTION_NAME') or (not os.access('.', os.W_OK))
+    if is_serverless:
+        tmp_db_path = os.path.join(tempfile.gettempdir(), '2fa_system.db')
+        app.config['SQLALCHEMY_DATABASE_URI'] = f'sqlite:///{tmp_db_path}'
+    else:
+        app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///2fa_system.db'
 
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(hours=24)
@@ -43,13 +47,6 @@ app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 
 # Initialize database
 db = SQLAlchemy(app)
-
-# Ensure database tables exist upon serverless cold start
-with app.app_context():
-    try:
-        db.create_all()
-    except Exception as e:
-        print(f"[DB Init Warning]: {e}")
 
 
 # ========================
@@ -572,7 +569,7 @@ def server_error(e):
 # ========================
 
 def init_db():
-    """Initialize database"""
+    """Initialize database and default admin"""
     with app.app_context():
         db.create_all()
         
@@ -586,6 +583,27 @@ def init_db():
             print("Admin user created: username='admin', password='Admin@123456'")
 
 
-if __name__ == '__main__':
+# Auto-setup database before handling any requests on Vercel
+_db_initialized = False
+
+@app.before_request
+def ensure_database():
+    global _db_initialized
+    if not _db_initialized:
+        try:
+            init_db()
+            _db_initialized = True
+        except Exception as e:
+            print(f"[DB Ensure Note]: {e}")
+
+
+# Initialize database automatically on startup
+try:
     init_db()
+    _db_initialized = True
+except Exception as e:
+    print(f"[Startup DB Note]: {e}")
+
+
+if __name__ == '__main__':
     app.run(debug=os.getenv('FLASK_ENV') == 'development', host='0.0.0.0', port=5000)
