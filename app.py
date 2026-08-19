@@ -165,36 +165,56 @@ def get_client_ip():
 def send_otp_email(email, code):
     """Send OTP via email with STARTTLS (port 587) and SSL (port 465) fallback"""
     smtp_server = os.getenv('SMTP_SERVER')
+    smtp_port = int(os.getenv('SMTP_PORT', 587))
     sender_email = os.getenv('SENDER_EMAIL')
     sender_password = os.getenv('SENDER_PASSWORD')
 
     if not all([smtp_server, sender_email, sender_password]):
-        print(f"[OTP] Email not configured. OTP Code for {email}: {code}")
-        return True
+        print(f"[OTP] Email settings missing. OTP Code for {email}: {code}")
+        return False
+
+    sender_email = sender_email.strip()
+    sender_password = sender_password.strip()
 
     message = MIMEMultipart()
-    message['From'] = f"2FA System Support <{sender_email}>"
+    message['From'] = f"2FA System <{sender_email}>"
     message['To'] = email
-    message['Subject'] = 'Your Two-Factor Authentication Code'
+    message['Subject'] = f"{code} is your 2FA verification code"
 
     body = f"""
     <html>
-        <body style="font-family: Arial, sans-serif; max-width: 480px; margin: auto; padding: 32px;">
-            <h2 style="color: #4f46e5;">Two-Factor Authentication</h2>
-            <p>Your one-time login code is:</p>
-            <div style="font-size: 36px; font-weight: bold; letter-spacing: 8px;
-                        background: #f1f5f9; border-radius: 8px; padding: 16px;
-                        text-align: center; color: #1e293b;">{code}</div>
-            <p style="margin-top: 16px; color: #64748b;">This code expires in <strong>5 minutes</strong>.<br>
-            Do not share this code with anyone.</p>
+        <body style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 480px; margin: auto; padding: 24px; color: #0f172a;">
+            <div style="text-align: center; margin-bottom: 20px;">
+                <h2 style="color: #4f46e5; margin-bottom: 8px;">🔐 Two-Factor Authentication</h2>
+                <p style="color: #475569; font-size: 15px;">Use the verification code below to complete your login.</p>
+            </div>
+            <div style="font-size: 32px; font-weight: 800; letter-spacing: 6px;
+                        background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 12px; padding: 18px;
+                        text-align: center; color: #4f46e5; margin: 20px 0;">{code}</div>
+            <p style="color: #64748b; font-size: 13px; text-align: center;">
+                ⏱️ This code expires in <strong>5 minutes</strong>.<br>
+                If you did not request this code, please ignore this email.
+            </p>
         </body>
     </html>
     """
     message.attach(MIMEText(body, 'html'))
 
-    TIMEOUT = 15  # seconds
+    TIMEOUT = 8  # 8s timeout for serverless
 
-    # Attempt 1: STARTTLS on port 587
+    # If configured for port 465, use SSL first
+    if smtp_port == 465:
+        try:
+            with smtplib.SMTP_SSL(smtp_server, 465, timeout=TIMEOUT) as server:
+                server.ehlo()
+                server.login(sender_email, sender_password)
+                server.send_message(message)
+            print(f"[OTP] Email sent to {email} via SSL (port 465)")
+            return True
+        except Exception as e:
+            print(f"[OTP] SSL attempt error: {e}")
+
+    # Standard: try STARTTLS (port 587)
     try:
         with smtplib.SMTP(smtp_server, 587, timeout=TIMEOUT) as server:
             server.ehlo()
@@ -205,21 +225,19 @@ def send_otp_email(email, code):
         print(f"[OTP] Email sent to {email} via STARTTLS (port 587)")
         return True
     except Exception as e1:
-        print(f"[OTP] STARTTLS attempt failed: {e1}. Trying SSL on port 465...")
+        print(f"[OTP] STARTTLS attempt failed: {e1}. Trying SSL on 465...")
 
-    # Attempt 2: SSL on port 465
+    # Fallback to SSL port 465
     try:
         with smtplib.SMTP_SSL(smtp_server, 465, timeout=TIMEOUT) as server:
             server.ehlo()
             server.login(sender_email, sender_password)
             server.send_message(message)
-        print(f"[OTP] Email sent to {email} via SSL (port 465)")
+        print(f"[OTP] Email sent to {email} via SSL fallback (port 465)")
         return True
     except Exception as e2:
-        print(f"[ERROR] Failed to send OTP email (both methods failed).")
-        print(f"        STARTTLS error : {e1}")
-        print(f"        SSL error      : {e2}")
-        print(f"[OTP] Fallback – OTP Code for {email}: {code}")
+        print(f"[ERROR] Failed to send OTP email: STARTTLS ({e1}), SSL ({e2})")
+        print(f"[OTP Fallback Console] Code for {email}: {code}")
         return False
 
 
@@ -355,11 +373,8 @@ def login():
         db.session.add(otp)
         db.session.commit()
 
-        # Send OTP email in background thread so login doesn't block on SMTP timeout
-        email_thread = threading.Thread(
-            target=send_otp_email, args=(user.email, otp_code), daemon=True
-        )
-        email_thread.start()
+        # Send OTP email directly (serverless functions kill background threads after response)
+        send_otp_email(user.email, otp_code)
         
         # Store user_id in session temporarily for OTP verification
         session['pending_user_id'] = user.id
